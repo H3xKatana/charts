@@ -1,0 +1,65 @@
+# Custom values to use self-built images from ghcr.io/h3xkatana/
+# Apply with: helm install devtron ./charts/devtron -f custom-values.yaml
+
+global:
+  containerRegistry: "ghcr.io/h3xkatana"
+
+installer:
+  registry: "ghcr.io/h3xkatana"
+  image: devtron-inception
+  tag: latest
+
+components:
+  dashboard:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-dashboard:latest"
+
+  devtron:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-api:latest"
+    cicdImage: "devtron-api:latest"
+
+  ciRunner:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-ci-runner:latest"
+
+  argocdDexServer:
+    registry: "ghcr.io/h3xkatana"
+    initContainer:
+      authenticator: "devtron-authenticator:latest"
+
+  kubelink:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-kubelink:latest"
+
+  kubewatch:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-kubewatch:latest"
+
+  gitsensor:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-gitsensor:latest"
+
+  lens:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-lens:latest"
+
+  migrator:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-migrator:latest"
+
+  chartSync:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-chart-sync:latest"
+
+security:
+  imageScanner:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-image-scanner:latest"
+
+notifier:
+  registry: "ghcr.io/h3xkatana"
+  image: "devtron-notifier:latest"
+
+# Note: Enterprise services (cost-sync, casbin, scoop) don't have public source
+# and must use quay.io/devtron images
