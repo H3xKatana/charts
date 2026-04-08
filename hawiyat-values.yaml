@@ -74,11 +74,11 @@ components:
         cert-manager.io/cluster-issuer: "letsencrypt-prod"
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
         traefik.ingress.kubernetes.io/router.tls: "true"
-      host: devtron.hawiyat.org
+      host: devvy.infra.prod-eu-1.hawiyat.org
       tls:
         - secretName: devtron-tls
           hosts:
-            - devtron.hawiyat.org
+            - devvy.infra.prod-eu-1.hawiyat.org
 
   # Devtron API Server
   devtron:
@@ -221,11 +221,11 @@ argo-cd:
         cert-manager.io/cluster-issuer: "letsencrypt-prod"
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
       hosts:
-        - argocd.hawiyat.org
+        - argocd.infra.prod-eu-1.hawiyat.org
       tls:
         - secretName: argocd-tls
           hosts:
-            - argocd.hawiyat.org
+            - argocd.infra.prod-eu-1.hawiyat.org
 
 # ============================================================
 # SECURITY CONFIGURATION

@@ -55,8 +55,8 @@ kubectl get svc -n kube-system
 Ensure the following DNS records point to your cluster IP (95.217.149.3):
 
 ```
-devtron.hawiyat.org    A    95.217.149.3
-argocd.hawiyat.org     A    95.217.149.3
+devvy.infra.prod-eu-1.hawiyat.org    A    95.217.149.3
+argocd.infra.prod-eu-1.hawiyat.org   A    95.217.149.3
 ```
 
 ### 2. Certificate Issuer
@@ -194,7 +194,7 @@ kubectl get ingress -n devtroncd
 
 ```bash
 # Get the dashboard URL
-echo "https://devtron.hawiyat.org"
+echo "https://devvy.infra.prod-eu-1.hawiyat.org"
 
 # Or via port-forward if DNS not ready
 kubectl port-forward -n devtroncd svc/devtron-dashboard-service 8080:80
