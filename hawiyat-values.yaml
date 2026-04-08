@@ -1,0 +1,306 @@
+# Devtron Values for Hawiyat Cluster
+# Cluster: K3s v1.34.6 (3 nodes: 1 control-plane, 2 workers)
+# Storage: local-path (default)
+# Ingress: Traefik
+# Registry: Harbor (internal)
+
+# ============================================================
+# GLOBAL SETTINGS
+# ============================================================
+global:
+  containerRegistry: "ghcr.io/h3xkatana"
+  podSecurityContext:
+    fsGroup: 1000
+    runAsGroup: 1000
+    runAsUser: 1000
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    runAsUser: 1000
+    runAsNonRoot: true
+
+  # Use local-path storage class
+  storageClass: "local-path"
+  
+  # Image pull secrets for private registries (if needed)
+  imagePullSecrets: []
+
+# ============================================================
+# INSTALLER CONFIGURATION
+# ============================================================
+installer:
+  repo: "devtron-labs/devtron"
+  release: "v2.1.1"
+  registry: "ghcr.io/h3xkatana"
+  image: devtron-inception
+  tag: latest
+  source: "github"
+  modules:
+    - cicd  # Enable CI/CD module
+  openshift: false
+  production_overrides: ""
+
+# ============================================================
+# DATABASE CONFIGURATION
+# ============================================================
+# Using internal PostgreSQL (devtron will deploy it)
+externalPostgres:
+  enabled: false
+
+dbConfig:
+  PG_ADDR: postgresql-postgresql.devtroncd
+  PG_PORT: "5432"
+  PG_USER: postgres
+  PG_DATABASE: orchestrator
+
+# ============================================================
+# COMPONENT CONFIGURATIONS
+# ============================================================
+components:
+  # Dashboard (Web UI)
+  dashboard:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-dashboard:latest"
+    imagePullPolicy: IfNotPresent
+    config:
+      analytics: "false"
+      hotjar: "false"
+      sentry: "false"
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: true
+      className: "traefik"
+      annotations:
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+        traefik.ingress.kubernetes.io/router.tls: "true"
+      host: devtron.hawiyat.org
+      tls:
+        - secretName: devtron-tls
+          hosts:
+            - devtron.hawiyat.org
+
+  # Devtron API Server
+  devtron:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-api:latest"
+    cicdImage: "devtron-api:latest"
+    imagePullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+    customOverrides:
+      USE_CUSTOM_HTTP_TRANSPORT: "true"
+      BLOB_STORAGE_PROVIDER: ""  # Set to S3/MINIO/GCP if needed
+
+  # CI Runner
+  ciRunner:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-ci-runner:latest"
+    imagePullPolicy: IfNotPresent
+
+  # ArgoCD Dex Server
+  argocdDexServer:
+    registry: "ghcr.io/h3xkatana"
+    image: "dex:v2.30.2"
+    imagePullPolicy: IfNotPresent
+    initContainer:
+      authenticator: "devtron-authenticator:latest"
+
+  # KubeLink
+  kubelink:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-kubelink:latest"
+    imagePullPolicy: IfNotPresent
+    configs:
+      ENABLE_HELM_RELEASE_CACHE: "true"
+      MANIFEST_FETCH_BATCH_SIZE: "2"
+      USE_CUSTOM_HTTP_TRANSPORT: "true"
+
+  # KubeWatch
+  kubewatch:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-kubewatch:latest"
+    imagePullPolicy: IfNotPresent
+    configs:
+      VELERO_INFORMER: "false"
+      CI_INFORMER: "true"
+      ACD_INFORMER: "true"
+      USE_CUSTOM_HTTP_TRANSPORT: "true"
+
+  # Git Sensor
+  gitsensor:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-gitsensor:latest"
+    imagePullPolicy: IfNotPresent
+    persistence:
+      volumeSize: 2Gi
+    configs:
+      PG_DATABASE: git_sensor
+      COMMIT_STATS_TIMEOUT_IN_SEC: "2"
+      ENABLE_FILE_STATS: "true"
+      USE_GIT_CLI: "true"
+
+  # Lens (Analytics)
+  lens:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-lens:latest"
+    imagePullPolicy: IfNotPresent
+    configs:
+      GIT_SENSOR_PROTOCOL: GRPC
+      GIT_SENSOR_URL: git-sensor-service.devtroncd:90
+
+  # PostgreSQL
+  postgres:
+    registry: ""
+    image: "postgres:14.9"
+    initImage: "minideb:latest"
+    imagePullPolicy: IfNotPresent
+    persistence:
+      volumeSize: "20Gi"
+    metrics:
+      image: postgres_exporter:v0.10.1
+
+  # Migrator
+  migrator:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-migrator:latest"
+    kubectlImage: "kubectl:latest"
+    # Enterprise-only images (must use quay.io)
+    duplicateChartImage: quay.io/devtron/devtron-utils:dup-chart-repo-v1.1.0
+    entMigratorImage: quay.io/devtron/devtron-utils:geni-v1.1.4
+
+  # Chart Sync
+  chartSync:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-chart-sync:latest"
+    schedule: "0 19 * * *"
+
+# ============================================================
+# NATS CONFIGURATION
+# ============================================================
+nats:
+  registry: ""
+  image: nats:2.9.3-alpine
+  reloader:
+    image: nats-server-config-reloader:0.6.2
+  metrics:
+    image: prometheus-nats-exporter:0.9.0
+  persistence:
+    storage: 5Gi
+
+# ============================================================
+# ARGOCD CONFIGURATION
+# ============================================================
+argo-cd:
+  enabled: true
+  fullnameOverride: "argocd"
+  global:
+    image:
+      repository: quay.io/argoproj/argocd
+      tag: "v2.13.3"
+      imagePullPolicy: IfNotPresent
+  configs:
+    secret:
+      createSecret: false
+    cm:
+      create: false
+    rbac:
+      create: true
+      policy.default: role:admin
+  controller:
+    args:
+      statusProcessors: "50"
+      operationProcessors: "25"
+      selfHealTimeout: "5"
+  server:
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: true
+      annotations:
+        cert-manager.io/cluster-issuer: "letsencrypt-prod"
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      hosts:
+        - argocd.hawiyat.org
+      tls:
+        - secretName: argocd-tls
+          hosts:
+            - argocd.hawiyat.org
+
+# ============================================================
+# SECURITY CONFIGURATION
+# ============================================================
+security:
+  enabled: true
+  imageScanner:
+    registry: "ghcr.io/h3xkatana"
+    image: "devtron-image-scanner:latest"
+    configs:
+      TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db
+      TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db
+
+trivy:
+  enabled: true
+
+clair:
+  enabled: false
+
+# ============================================================
+# NOTIFIER CONFIGURATION
+# ============================================================
+notifier:
+  enabled: false  # Enable if you need notifications
+  registry: "ghcr.io/h3xkatana"
+  image: "devtron-notifier:latest"
+  configs:
+    CD_ENVIRONMENT: PROD
+
+# ============================================================
+# MONITORING CONFIGURATION
+# ============================================================
+monitoring:
+  grafana:
+    enabled: true
+    registry: ""
+    image: "grafana:7.3.1"
+    persistence:
+      storage: "2Gi"
+
+# ============================================================
+# MINIO CONFIGURATION (Object Storage)
+# ============================================================
+# Enable if you need local object storage for CI logs/cache
+minio:
+  enabled: false
+  image: "minio:RELEASE.2021-02-14T04-01-33Z"
+  mbImage: "minio-mc:RELEASE.2021-02-14T04-28-06Z"
+  persistence:
+    storage: "50Gi"
+
+# ============================================================
+# WORKFLOW CONTROLLER (Argo Workflows)
+# ============================================================
+workflowController:
+  registry: "quay.io/argoproj"
+  image: "workflow-controller:v3.4.3"
+  executorImage: "argoexec:v3.4.3"
+
+# ============================================================
+# ENTERPRISE FEATURES (Disabled - No Public Source)
+# ============================================================
+devtronEnterprise:
+  enabled: false
+
+finops:
+  enabled: false
+
+scoop:
+  enabled: false
+
+# ============================================================
+# RESOURCE LIMITS (Adjust based on cluster capacity)
+# ============================================================
+# Recommended for 3-node cluster with Harbor already running
+# Adjust these based on your actual resource availability
+
+# Note: Devtron will create the devtroncd namespace automatically
